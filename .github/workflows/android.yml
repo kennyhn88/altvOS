@@ -41,12 +41,12 @@ jobs:
           cargo install cargo-ndk --version 4.1.2 --locked
       - name: Test update policy
         run: |
-          javac -d "$RUNNER_TEMP" app/src/main/java/com/altvos/UpdatePolicy.java scripts/UpdatePolicyTest.java
-          java -ea -cp "$RUNNER_TEMP" com.altvos.UpdatePolicyTest
+          javac -d "$RUNNER_TEMP" app/src/main/java/com/kenny/altvos/UpdatePolicy.java scripts/UpdatePolicyTest.java
+          java -ea -cp "$RUNNER_TEMP" com.kenny.altvos.UpdatePolicyTest
       - name: Test wallpaper policy
         run: |
-          javac -d "$RUNNER_TEMP" app/src/main/java/com/altvos/WallpaperPolicy.java scripts/WallpaperPolicyTest.java
-          java -ea -cp "$RUNNER_TEMP" com.altvos.WallpaperPolicyTest
+          javac -d "$RUNNER_TEMP" app/src/main/java/com/kenny/altvos/WallpaperPolicy.java scripts/WallpaperPolicyTest.java
+          java -ea -cp "$RUNNER_TEMP" com.kenny.altvos.WallpaperPolicyTest
       - name: Test launcher navigation
         run: cargo test --locked
       - name: Build universal and per-ABI APKs
