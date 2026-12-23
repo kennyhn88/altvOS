@@ -110,7 +110,7 @@ jobs:
             name=$(basename "$apk" -unsigned.apk)
             output="signed/$name.apk"
             "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
-            grep -F "package: name='com.altvos'" "$RUNNER_TEMP/badging" | grep -F "versionName='${RELEASE_TAG#v}'"
+            grep -F "package: name='com.kenny.altvos'" "$RUNNER_TEMP/badging" | grep -F "versionName='${RELEASE_TAG#v}'"
             "$tools/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
               --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$output" "$apk"
             "$tools/apksigner" verify "$output"
