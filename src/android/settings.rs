@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) const PACKAGE: &str = "com.altvos.settings";
+pub(super) const PACKAGE: &str = "com.kenny.altvos.settings";
 
 struct Page {
     id: String,
@@ -21,7 +21,7 @@ impl Android {
                 .call_method(
                     activity,
                     "settingsRows",
-                    "(Ljava/lang/String;)[Lcom/altvos/DeviceSettings$Row;",
+                    "(Ljava/lang/String;)[Lcom/kenny/altvos/DeviceSettings$Row;",
                     &[JValue::Object(&page)],
                 )?
                 .l()?;

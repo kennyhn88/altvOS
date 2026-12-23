@@ -10,12 +10,12 @@ val androidNdkVersion = "27.3.13750724"
 val rustLibraries = layout.buildDirectory.dir("generated/rustJniLibs/$allApks")
 
 android {
-    namespace = "com.altvos"
+    namespace = "com.kenny.altvos"
     compileSdk = compileAndroidApi
     ndkVersion = androidNdkVersion
 
     defaultConfig {
-        applicationId = "com.altvos"
+        applicationId = "com.kenny.altvos"
         minSdk = minimumAndroidApi
         targetSdk = 35
         versionCode = 3

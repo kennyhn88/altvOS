@@ -1,4 +1,4 @@
-package com.altvos;
+package com.kenny.altvos;
 
 import java.io.*;
 import java.util.*;

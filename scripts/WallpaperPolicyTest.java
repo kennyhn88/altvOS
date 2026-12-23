@@ -1,4 +1,4 @@
-package com.altvos;
+package com.kenny.altvos;
 
 public final class WallpaperPolicyTest {
     public static void main(String[] args) {

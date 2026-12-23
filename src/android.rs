@@ -94,7 +94,7 @@ impl Android {
                 .call_method(
                     activity,
                     "installedApps",
-                    "()[Lcom/altvos/LauncherActivity$AppEntry;",
+                    "()[Lcom/kenny/altvos/LauncherActivity$AppEntry;",
                     &[],
                 )?
                 .l()?;
@@ -181,7 +181,7 @@ impl Android {
                 .call_method(
                     activity,
                     "shelfCards",
-                    "(J)[Lcom/altvos/Shelf$Card;",
+                    "(J)[Lcom/kenny/altvos/Shelf$Card;",
                     &[JValue::Long(epoch as i64)],
                 )?
                 .l()?;
@@ -268,7 +268,7 @@ fn load_icon(android: &Android, entry: &GlobalRef) -> JniResult<Option<(Pixels, 
             env.call_method(
                 activity,
                 "loadIcon",
-                "(Lcom/altvos/LauncherActivity$AppEntry;I)[I",
+                "(Lcom/kenny/altvos/LauncherActivity$AppEntry;I)[I",
                 &[
                     JValue::Object(entry.as_obj()),
                     JValue::Int(ICON_SIZE as i32),
