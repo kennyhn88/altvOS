@@ -71,7 +71,7 @@ final class QuickControls {
                     section("Правила Android", id);
                     break;
                 case 6:
-                    for (Row r : settings.list("media")) if (r.label.equals("Громкость")) {
+                    for (Row r : settings.list("media")) if (r.action.equals("volume")) {
                         add("Громкость   − / +", r.value, r.action);
                     }
                     section("Параметры звука", id);
@@ -219,15 +219,15 @@ final class QuickControls {
                 : android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         if (search) { text.setText(query); text.selectAll(); }
         AlertDialog.Builder builder = new AlertDialog.Builder(host)
-                .setTitle(search ? "Найти приложение" : ssid)
-                .setNegativeButton("Отмена", (dialog,which) -> hideKeyboard(text))
+                .setTitle(search ? L10n.t("Найти приложение") : ssid)
+                .setNegativeButton(L10n.t("Отмена"), (dialog,which) -> hideKeyboard(text))
                 .setOnCancelListener(dialog -> hideKeyboard(text))
-                .setPositiveButton(search ? "Найти" : "Продолжить", (dialog,which) -> {
+                .setPositiveButton(L10n.t(search ? "Найти" : "Продолжить"), (dialog,which) -> {
                     hideKeyboard(text);
                     if (search) query = text.getText().toString().trim();
                     else if (Build.VERSION.SDK_INT>=30) join(type,ssid,text.getText().toString());
                 });
-        if (open) builder.setMessage("Добавить открытую сеть Wi-Fi?");
+        if (open) builder.setMessage(L10n.t("Добавить открытую сеть Wi-Fi?"));
         else builder.setView(text);
         AlertDialog dialog = builder.show();
         if (!open) {
@@ -254,7 +254,7 @@ final class QuickControls {
             host.startActivityForResult(new Intent(Settings.ACTION_WIFI_ADD_NETWORKS)
                     .putParcelableArrayListExtra(Settings.EXTRA_WIFI_NETWORK_LIST,list),ADD);
         } catch (IllegalArgumentException bad) {
-            Toast.makeText(host,"Проверьте параметры сети",Toast.LENGTH_LONG).show();
+            Toast.makeText(host,L10n.t("Проверьте параметры сети"),Toast.LENGTH_LONG).show();
         } catch (RuntimeException unavailable) {
             status = "Подключите сеть через Android";
         }

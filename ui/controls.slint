@@ -59,12 +59,13 @@ export component Controls inherits Rectangle {
     in property <string> today;
     in property <image> avatar;
     in property <bool> parental;
+    in property <bool> zh;
     in property <string> network;
     in property <length> u;
     in property <color> tint;
     callback choose(int);
 
-    property <[string]> labels:["Домой","Настройки","Профиль","Выключить","Wi-Fi","Не бес-\nпокоить","Аудио","Таймер\nсна","Геймпады","Доступность",parental ? "Родительский контроль" : "Безопасность","Поиск"];
+    property <[string]> labels:root.zh ? ["主页","设置","个人资料","关机","Wi-Fi","勿扰\n模式","音频","休眠\n定时器","游戏手柄","无障碍",parental ? "家长控制" : "安全","搜索"] : ["Домой","Настройки","Профиль","Выключить","Wi-Fi","Не бес-\nпокоить","Аудио","Таймер\nсна","Геймпады","Доступность",parental ? "Родительский контроль" : "Безопасность","Поиск"];
     property <length> edge:self.width - u*4.04;
     Text {
         text:root.clock;x:root.edge+root.u*0.04;y:root.u*0.40;height:root.u*0.31;
@@ -114,7 +115,7 @@ export component Controls inherits Rectangle {
         }
         if i!=2: Symbol {
             action:i;
-            ink:i==4 && root.network!="Нет сети" ? #009fff : parent.ink;
+            ink:i==4 && root.network!="Нет сети" && root.network!="无网络" ? #009fff : parent.ink;
             x:parent.is-circle || i==3 ? (parent.width - self.width)/2 : parent.unit*0.40 - self.width/2;
             y:i==3 ? parent.unit*0.34 : (parent.height - self.height)/2;
             width:parent.unit*parent.scale*(i==3 ? 0.92 : i<3 ? 0.235 : i==5 ? 0.2 : i==8 ? 0.50 : 0.37);
@@ -154,7 +155,7 @@ export component Controls inherits Rectangle {
     if root.selected>=8: Rectangle {
         x:root.edge;y:root.u*5.18;width:root.u*3.59;height:root.u*0.56;
         border-radius:self.height/2;background:root.selected==12 ? white : root.optics ? transparent : #ffffff22;
-        Text {text:"Скрытые приложения";color:root.selected==12 ? #191a19 : white;
+        Text {text:root.zh ? "隐藏的应用" : "Скрытые приложения";color:root.selected==12 ? #191a19 : white;
             width:parent.width;height:parent.height;horizontal-alignment:center;vertical-alignment:center;font-size:root.u*0.19;}
         TouchArea {clicked=>{root.choose(12);}}
     }

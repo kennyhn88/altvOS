@@ -76,12 +76,12 @@ final class UpdateCenter {
 
     private AlertDialog.Builder panel(String message) {
         if (dialog != null) dialog.dismiss();
-        return new AlertDialog.Builder(host).setTitle("Центр обновления altvOS").setMessage(message);
+        return new AlertDialog.Builder(host).setTitle(L10n.t("Центр обновления altvOS")).setMessage(L10n.t(message));
     }
 
     private void failure(String message) {
-        dialog = panel(message).setPositiveButton("Повторить", (d, i) -> check())
-                .setNegativeButton("Закрыть", null).show();
+        dialog = panel(message).setPositiveButton(L10n.t("Повторить"), (d, i) -> check())
+                .setNegativeButton(L10n.t("Закрыть"), null).show();
     }
 
     private void cancel() {
@@ -92,7 +92,7 @@ final class UpdateCenter {
 
     private void start(String message, Runnable task) {
         cancel();
-        dialog = panel(message).setNegativeButton("Отмена", (d, i) -> cancel())
+        dialog = panel(message).setNegativeButton(L10n.t("Отмена"), (d, i) -> cancel())
                 .setOnCancelListener(d -> cancel()).show();
         worker = new Thread(task, "altvos-update");
         worker.start();
@@ -121,8 +121,8 @@ final class UpdateCenter {
                 String current = installed();
                 GithubRelease release = new GithubRelease(GithubRelease.latest());
                 if (UpdatePolicy.newer(release.version, current)) finish(() -> offer(release, current));
-                else finish(() -> dialog = panel("Установлена актуальная версия altvOS " + current)
-                        .setPositiveButton("Закрыть", null).show());
+                else finish(() -> dialog = panel(L10n.t("Установлена актуальная версия altvOS ") + current)
+                        .setPositiveButton(L10n.t("Закрыть"), null).show());
             } catch (Exception error) { report(error); }
         });
     }
@@ -134,14 +134,14 @@ final class UpdateCenter {
     }
 
     private void offer(GithubRelease release, String current) {
-        String versions = "Установлена " + current + "    →    Доступна " + release.version;
+        String versions = L10n.t("Установлена ") + current + L10n.t("    →    Доступна ") + release.version;
         if (release.size <= 0) {
-            failure(versions + "\n\nВ релизе нет подходящего APK для этого устройства.");
+            failure(versions + L10n.t("\n\nВ релизе нет подходящего APK для этого устройства."));
             return;
         }
-        dialog = panel(versions + "\n\n" + (release.notes.isEmpty() ? "Описание изменений отсутствует." : release.notes))
-                .setPositiveButton("Обновить", (d, i) -> authorize(release))
-                .setNegativeButton("Позже", null).show();
+        dialog = panel(versions + "\n\n" + (release.notes.isEmpty() ? L10n.t("Описание изменений отсутствует.") : release.notes))
+                .setPositiveButton(L10n.t("Обновить"), (d, i) -> authorize(release))
+                .setNegativeButton(L10n.t("Позже"), null).show();
     }
 
     private void authorize(GithubRelease release) {
@@ -150,7 +150,7 @@ final class UpdateCenter {
             return;
         }
         dialog = panel("Разрешите установку приложений из altvOS в настройках Android. После возврата начнётся загрузка.")
-                .setPositiveButton("Настройки", (d, i) -> {
+                .setPositiveButton(L10n.t("Настройки"), (d, i) -> {
                     awaitingAccess = release;
                     try {
                         host.startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -159,11 +159,11 @@ final class UpdateCenter {
                         awaitingAccess = null;
                         failure("Откройте настройки безопасности Android и разрешите установку из altvOS.");
                     }
-                }).setNegativeButton("Позже", null).show();
+                }).setNegativeButton(L10n.t("Позже"), null).show();
     }
 
     private void download(GithubRelease release) {
-        start("Загрузка altvOS " + release.version + " · 0%", () -> {
+        start(L10n.t("Загрузка altvOS ") + release.version + " · 0%", () -> {
             Thread source = Thread.currentThread();
             File temp = null;
             try {
@@ -174,8 +174,8 @@ final class UpdateCenter {
                 if (stale != null) for (File file : stale) file.delete();
                 temp = File.createTempFile("update-", ".apk", host.getCacheDir());
                 release.download(host, temp, percent -> host.runOnUiThread(() -> {
-                    if (worker == source) dialog.setMessage(percent == 100 ? "Проверяем APK…"
-                            : "Загрузка altvOS " + release.version + " · " + percent + "%");
+                    if (worker == source) dialog.setMessage(percent == 100 ? L10n.t("Проверяем APK…")
+                            : L10n.t("Загрузка altvOS ") + release.version + " · " + percent + "%");
                 }));
                 File verified = temp;
                 host.runOnUiThread(() -> {

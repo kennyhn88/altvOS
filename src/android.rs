@@ -137,6 +137,11 @@ impl Android {
         })
     }
 
+    fn chinese(&self) -> bool {
+        self.call(|env, a| env.call_method(a, "chinese", "()Z", &[])?.z())
+            .unwrap_or(false)
+    }
+
     fn caption(&self, method: &str) -> JniResult<String> {
         self.call(|env, activity| {
             let time = JString::from(
@@ -355,6 +360,10 @@ fn select_trailer(ui: &Launcher) {
     ui.set_trailer(first.map_or(-1, |i| i as i32));
 }
 
+fn tr<'a>(ui: &Launcher, russian: &'a str, chinese: &'a str) -> &'a str {
+    if ui.get_zh() { chinese } else { russian }
+}
+
 struct State {
     android: Arc<Android>,
     loader: Loader,
@@ -374,6 +383,7 @@ struct State {
 
 impl State {
     fn refresh(&mut self, ui: &Launcher) {
+        ui.set_zh(self.android.chinese());
         self.cancel(ui);
         ui.invoke_close_menus();
         self.visible = true;
@@ -422,7 +432,7 @@ impl State {
                     _ => None,
                 };
                 self.focus = self.focus.after_refresh(retained, self.apps.len(), true);
-                ui.set_message("Не удалось обновить список приложений".into());
+                ui.set_message(tr(ui, "Не удалось обновить список приложений", "无法更新应用列表").into());
             }
         }
         ui.set_clock(self.android.caption("clockText").unwrap_or_default().into());
@@ -505,7 +515,7 @@ impl State {
         };
         if self.save().is_err() {
             self.hidden.restore(&mut self.apps, hidden_index);
-            ui.set_message("Не удалось скрыть приложение".into());
+            ui.set_message(tr(ui, "Не удалось скрыть приложение", "无法隐藏应用").into());
             return;
         }
         self.focus = if self.apps.is_empty() {
@@ -523,7 +533,7 @@ impl State {
         };
         if self.save().is_err() {
             self.hidden.hide(&mut self.apps, slot);
-            ui.set_message("Не удалось вернуть приложение".into());
+            ui.set_message(tr(ui, "Не удалось вернуть приложение", "无法恢复应用").into());
             return;
         }
         // Keep the same Dock selection while the list is open.
@@ -796,7 +806,7 @@ impl State {
                 self.origin = None;
                 ui.set_moving(false);
             } else {
-                ui.set_message("Не удалось сохранить порядок".into());
+                ui.set_message(tr(ui, "Не удалось сохранить порядок", "无法保存顺序").into());
             }
             return;
         }
@@ -822,7 +832,7 @@ impl State {
                 })
                 .unwrap_or(false)
             {
-                ui.set_message("Не удалось открыть карточку".into());
+                ui.set_message(tr(ui, "Не удалось открыть карточку", "无法打开卡片").into());
             }
             return;
         }
@@ -845,7 +855,7 @@ impl State {
                     return;
                 }
                 self.refresh(ui);
-                ui.set_message("Не удалось запустить приложение".into());
+                ui.set_message(tr(ui, "Не удалось запустить приложение", "无法启动应用").into());
             }
             Focus::Profile => {
                 self.loader.refresh_panel(ui);
@@ -928,6 +938,7 @@ fn run(app: AndroidApp) -> Result<(), Box<dyn std::error::Error>> {
     })?;
 
     let ui = Launcher::new()?;
+    ui.set_zh(state.borrow().android.chinese());
     ui.on_release_wallpaper(release_wallpaper);
     ui.set_wallpaper(i_slint_renderer_skia::static_rgba(WALLPAPER, 1920, 1080));
     use i_slint_renderer_skia::static_mask;
@@ -1126,7 +1137,7 @@ fn run(app: AndroidApp) -> Result<(), Box<dyn std::error::Error>> {
                             })
                             .unwrap_or(false);
                         if !ok {
-                            ui.set_message("Действие недоступно на этом устройстве".into());
+                            ui.set_message(tr(ui, "Действие недоступно на этом устройстве", "此设备不支持该操作").into());
                         }
                         if row.action == "toggle:photo" {
                             s.android.avatar(&ui);
@@ -1181,7 +1192,7 @@ fn run(app: AndroidApp) -> Result<(), Box<dyn std::error::Error>> {
             }
             ui.set_launching(false);
             state.refresh(&ui);
-            ui.set_message("Не удалось запустить приложение".into());
+            ui.set_message(tr(ui, "Не удалось запустить приложение", "无法启动应用").into());
         }
     });
     ui.on_activate({

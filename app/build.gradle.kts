@@ -2,12 +2,12 @@ plugins {
     id("com.android.application") version "8.9.2"
 }
 
-val allApks = providers.gradleProperty("allApks").orNull == "true"
-val androidAbis = if (!allApks) listOf("armeabi-v7a") else listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+// Kenny builds only the armeabi-v7a APK.
+val androidAbis = listOf("armeabi-v7a")
 val minimumAndroidApi = 26
 val compileAndroidApi = 35
 val androidNdkVersion = "27.3.13750724"
-val rustLibraries = layout.buildDirectory.dir("generated/rustJniLibs/$allApks")
+val rustLibraries = layout.buildDirectory.dir("generated/rustJniLibs/armeabi-v7a")
 
 android {
     namespace = "com.kenny.altvos"
@@ -27,7 +27,7 @@ android {
             isEnable = true
             reset()
             include(*androidAbis.toTypedArray())
-            isUniversalApk = allApks
+            isUniversalApk = false
         }
     }
 
@@ -38,7 +38,7 @@ android {
     applicationVariants.all {
         outputs.all {
             val apk = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-            val architecture = apk.getFilter(com.android.build.OutputFile.ABI) ?: "universal"
+            val architecture = apk.getFilter(com.android.build.OutputFile.ABI) ?: "armeabi-v7a"
             val suffix = if (buildType.name == "release") "-unsigned" else ""
             apk.outputFileName = "altvOS-${architecture}-${versionName}-${buildType.name}${suffix}.apk"
         }

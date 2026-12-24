@@ -66,7 +66,7 @@ public final class LauncherActivity extends NativeActivity {
 
         AppEntry() {
             packageName = "com.kenny.altvos.settings";
-            title = "Настройки";
+            title = L10n.t("Настройки");
             activityName = category = "";
             info = null;
             revision = 0;
@@ -197,13 +197,15 @@ public final class LauncherActivity extends NativeActivity {
         return new java.text.SimpleDateFormat("d MMMM", java.util.Locale.getDefault()).format(new Date());
     }
 
+    public boolean chinese() { return L10n.isChinese(); }
+
     public String connection() {
         ConnectivityManager manager = getSystemService(ConnectivityManager.class);
         NetworkCapabilities caps = manager.getNetworkCapabilities(manager.getActiveNetwork());
-        if (caps == null) return "Нет сети";
+        if (caps == null) return L10n.t("Нет сети");
         if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) return "Ethernet";
         String ssid = network();
-        return ssid.isEmpty() ? "В сети" : ssid;
+        return ssid.isEmpty() ? L10n.t("В сети") : ssid;
     }
 
     public boolean hasParentalControls() {
@@ -217,10 +219,10 @@ public final class LauncherActivity extends NativeActivity {
                 case 3:
                     if (!PowerMenuService.showMenu()) {
                         runOnUiThread(() -> new android.app.AlertDialog.Builder(this)
-                                .setTitle("Меню питания")
-                                .setMessage("Для системного меню включите «altvOS · Меню питания» в специальных возможностях Android. Также можно воспользоваться кнопкой питания на пульте.")
-                                .setNegativeButton("Отмена", null)
-                                .setPositiveButton("Открыть настройки", (dialog, button) ->
+                                .setTitle(L10n.t("Меню питания"))
+                                .setMessage(L10n.t("Для системного меню включите «altvOS · Меню питания» в специальных возможностях Android. Также можно воспользоваться кнопкой питания на пульте."))
+                                .setNegativeButton(L10n.t("Отмена"), null)
+                                .setPositiveButton(L10n.t("Открыть настройки"), (dialog, button) ->
                                         settings().apply(Settings.ACTION_ACCESSIBILITY_SETTINGS, 0))
                                 .show());
                     }

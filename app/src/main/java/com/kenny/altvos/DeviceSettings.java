@@ -30,8 +30,8 @@ final class DeviceSettings {
     static final class Row {
         final String label, value, action;
         Row(String label, String value, String action) {
-            this.label = label;
-            this.value = value;
+            this.label = L10n.t(label);
+            this.value = L10n.t(value);
             this.action = action;
         }
     }

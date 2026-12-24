@@ -96,6 +96,7 @@ export component Launcher inherits Window {
     in property <string> today;
     in property <image> avatar;
     in property <bool> parental;
+    in property <bool> zh;
     // Wait until Android can show the first frame. Cold shader compilation
     // and surface creation can take longer than the entire transition.
     in-out property <bool> await-frame:true;
@@ -530,7 +531,7 @@ export component Launcher inherits Window {
         horizontal-alignment:center;
     }
     if root.offer-listings && root.shelf-visible && !root.profile-focused && !root.moving && !root.modal && root.panel<0: Text {
-        text:"Нажмите вверх, чтобы включить рекомендации";
+        text:root.zh ? "按上方向键开启推荐" : "Нажмите вверх, чтобы включить рекомендации";
         horizontal-alignment:center;
         width:root.width;
         y:root.unit*5.87;
@@ -548,7 +549,7 @@ export component Launcher inherits Window {
             commands:"M1 10 L10 1 L19 10"; stroke:white;stroke-width:root.unit*0.035;
         }
         hint := Text {
-            text:root.continues>0 ? "Продолжить просмотр" : "Рекомендации";
+            text:root.continues>0 ? (root.zh ? "继续观看" : "Продолжить просмотр") : (root.zh ? "推荐" : "Рекомендации");
             x:root.unit*0.58;y:0px;height:parent.height;vertical-alignment:center;
             color:#fffd;font-size:root.unit*0.265;
         }
@@ -564,12 +565,12 @@ export component Launcher inherits Window {
             width:root.width; height:root.unit*5.1;
             Text {
                 x:0px; y:0px;
-                text:root.watching ? "Продолжить просмотр" : root.stories[root.current-story].section!="" ? root.stories[root.current-story].section : "Рекомендации";
+                text:root.watching ? (root.zh ? "继续观看" : "Продолжить просмотр") : root.stories[root.current-story].section!="" ? root.stories[root.current-story].section : (root.zh ? "推荐" : "Рекомендации");
                 width:root.unit*9.1;overflow:elide;
                 color:#fffb; font-weight:600; font-size:root.unit*0.39;
             }
             if root.continues>0 && root.continues<root.stories.length && root.card>=0: Text {
-                text: root.watching ? "Далее — рекомендации" : "Назад к просмотру";
+                text: root.watching ? (root.zh ? "接下来是推荐" : "Далее — рекомендации") : (root.zh ? "返回观看" : "Назад к просмотру");
                 x:root.unit*9.3; width:root.unit*4.85; y:root.unit*0.08;
                 horizontal-alignment:right; font-size:root.unit*0.27; color:#fffa;
             }
@@ -599,7 +600,7 @@ export component Launcher inherits Window {
                     if item.continuation || item.detail!="": Rectangle {
                         background:@linear-gradient(180deg, transparent 53%, #000b);
                         Text {
-                            text:item.continuation ? "Продолжить" : item.detail;
+                            text:item.continuation ? (root.zh ? "继续" : "Продолжить") : item.detail;
                             x:root.unit*0.31; y:parent.height - root.unit*(item.progress>=0 ? 0.72 : 0.49);
                             color:white; font-size:root.unit*0.25;
                         }
@@ -693,7 +694,7 @@ export component Launcher inherits Window {
     if root.applications.length == 0: Text {
         y: root.grid-top;
         height: root.tile-height;
-        text: root.hidden-names.length>0 ? "Все приложения скрыты. Нажмите OK, чтобы открыть центр управления" : "Нет приложений для запуска";
+        text: root.hidden-names.length>0 ? (root.zh ? "所有应用均已隐藏。按 OK 打开控制中心" : "Все приложения скрыты. Нажмите OK, чтобы открыть центр управления") : (root.zh ? "没有可启动的应用" : "Нет приложений для запуска");
         color: white;
         font-size: root.text-unit * 0.30;
         horizontal-alignment: center;
@@ -708,7 +709,7 @@ export component Launcher inherits Window {
         Text {text:root.stories[root.trailer].title;
             x:root.unit*0.8;y:root.unit*6.35;width:root.unit*14;
             font-size:root.unit*0.52;font-weight:600;color:white;overflow:elide;}
-        for label[i] in [root.paused ? "Воспроизвести" : "Пауза","Подробнее"]: Rectangle {
+        for label[i] in [root.paused ? (root.zh ? "播放" : "Воспроизвести") : (root.zh ? "暂停" : "Пауза"),root.zh ? "详情" : "Подробнее"]: Rectangle {
             x:root.unit*(0.8 + i*2.65); y:root.unit*7.35;
             width:root.unit*2.48;height:root.unit*0.68;border-radius:self.height/2;
             property <bool> selected:root.details==(i==1);
@@ -750,7 +751,7 @@ export component Launcher inherits Window {
     property <float> slide: panel>=0 ? 1 : 0;
     animate slide {duration:230ms;easing:ease-out;}
     if root.quick>=0: Rectangle {
-        property <[string]> titles:["","","Профиль","Питание","Wi-Fi","Не беспокоить","Аудио","Таймер сна","Пульты и геймпады","Доступность","Защита и ограничения","Поиск"];
+        property <[string]> titles:root.zh ? ["","","个人资料","电源","Wi-Fi","勿扰模式","音频","休眠定时器","遥控器与游戏手柄","无障碍","保护与限制","搜索"] : ["","","Профиль","Питание","Wi-Fi","Не беспокоить","Аудио","Таймер сна","Пульты и геймпады","Доступность","Защита и ограничения","Поиск"];
         background:@linear-gradient(90deg, #0002, #0009);
         TouchArea {clicked=>{root.quick=-1;root.dismiss();}}
         if root.panel-ready: Image {
@@ -806,7 +807,7 @@ export component Launcher inherits Window {
                 // texture changes every frame and must stay outside the cache.
                 Controls {
                     width:parent.width;height:parent.height;
-                    masks:root.masks;today:root.today;avatar:root.avatar;parental:root.parental;
+                    masks:root.masks;today:root.today;avatar:root.avatar;parental:root.parental;zh:root.zh;
                     u:root.unit;selected:root.sheet-focus;clock:root.clock;network:root.network;
                     optics:root.panel-ready;lenses:root.lenses;tint:root.tint;
                     choose(i)=>{root.control(i);}
@@ -816,10 +817,10 @@ export component Launcher inherits Window {
     }
     if root.modal: AppMenu {
         width:root.width;height:root.height;
-        u:root.unit;tint:root.tint;
+        u:root.unit;tint:root.tint;zh:root.zh;
         restoring:root.hidden-index>=0;
-        heading:self.restoring ? "Скрытые приложения" : root.applications[root.hero].title;
-        entries:self.restoring ? root.hidden-names : ["Переместить","Скрыть"];
+        heading:self.restoring ? (root.zh ? "隐藏的应用" : "Скрытые приложения") : root.applications[root.hero].title;
+        entries:self.restoring ? root.hidden-names : (root.zh ? ["移动","隐藏"] : ["Переместить","Скрыть"]);
         selected:self.restoring ? root.hidden-index : root.action-index;
         choose(i)=>{root.choose-option(i);}
         close()=>{root.close-menus();}
@@ -832,7 +833,7 @@ export component Launcher inherits Window {
         cache-rendering-hint: root.opening-menu || root.hold-menu-cache;
         opacity: root.opening-menu ? max(1 / 255, root.preferences-reveal) : root.settings-open;
         width:root.width;height:root.height;u:root.unit;
-        title:root.settings-title;section:root.section;
+        title:root.settings-title;section:root.section;zh:root.zh;
         rows:root.settings-rows;selected:root.setting-index;
         choose(i)=>{root.setting-index=i;root.setting(i,0);}
     }

@@ -6,6 +6,7 @@ export component Preferences inherits Rectangle {
     in property <string> section;
     in property <[SettingRow]> rows;
     in property <int> selected;
+    in property <bool> zh;
     callback choose(int);
     background: @linear-gradient(165deg, #193443, #152832 56%, #161a1e);
     TouchArea {}
@@ -48,7 +49,7 @@ export component Preferences inherits Rectangle {
     }
     if root.rows[root.selected].action=="volume": Text {
         x:root.u*0.4;y:root.u*6.9;width:root.u*8;
-        text:"Громкость меняется стрелками влево и вправо";
+        text:root.zh ? "使用左右方向键调节音量" : "Громкость меняется стрелками влево и вправо";
         color:#fffb;horizontal-alignment:center;font-size:root.u*0.235;
     }
     Rectangle {

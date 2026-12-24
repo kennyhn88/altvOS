@@ -5,23 +5,17 @@ from zipfile import ZipFile
 
 
 ABI_TARGETS = {
-    "arm64-v8a": (2, 183),
     "armeabi-v7a": (1, 40),
-    "x86": (1, 3),
-    "x86_64": (2, 62),
 }
 
 
 def check_apks(directory: Path, local: bool = False, variant: str = "debug") -> None:
     versions = {match.group(1) for apk in directory.glob("*.apk")
-                if (match := re.fullmatch(r"altvOS-(?:arm64-v8a|armeabi-v7a|x86|x86_64|universal)-(\d+\.\d+\.\d+)-" + variant + r"\.apk", apk.name))}
+                if (match := re.fullmatch(r"altvOS-armeabi-v7a-(\d+\.\d+\.\d+)-" + variant + r"\.apk", apk.name))}
     if len(versions) != 1:
         raise ValueError(f"Expected one version, found {sorted(versions)}")
     version = versions.pop()
-    expected = {f"altvOS-{abi}-{version}-{variant}.apk": {abi} for abi in ABI_TARGETS}
-    expected[f"altvOS-universal-{version}-{variant}.apk"] = set(ABI_TARGETS)
-    if local:
-        expected = {f"altvOS-armeabi-v7a-{version}-{variant}.apk": {"armeabi-v7a"}}
+    expected = {f"altvOS-armeabi-v7a-{version}-{variant}.apk": {"armeabi-v7a"}}
     actual = {apk.name for apk in directory.glob("*.apk")}
     if actual != expected.keys():
         raise ValueError(f"Expected {sorted(expected)}, found {sorted(actual)}")

@@ -38,7 +38,7 @@ final class Wallpapers {
 
     private void message(String text) {
         host.runOnUiThread(() -> {
-            if (!host.isDestroyed()) Toast.makeText(host, text, Toast.LENGTH_SHORT).show();
+            if (!host.isDestroyed()) Toast.makeText(host, L10n.t(text), Toast.LENGTH_SHORT).show();
         });
     }
 
