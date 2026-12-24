@@ -1137,7 +1137,7 @@ fn run(app: AndroidApp) -> Result<(), Box<dyn std::error::Error>> {
                             })
                             .unwrap_or(false);
                         if !ok {
-                            ui.set_message(tr(ui, "Действие недоступно на этом устройстве", "此设备不支持该操作").into());
+                            ui.set_message(tr(&ui, "Действие недоступно на этом устройстве", "此设备不支持该操作").into());
                         }
                         if row.action == "toggle:photo" {
                             s.android.avatar(&ui);
@@ -1192,7 +1192,7 @@ fn run(app: AndroidApp) -> Result<(), Box<dyn std::error::Error>> {
             }
             ui.set_launching(false);
             state.refresh(&ui);
-            ui.set_message(tr(ui, "Не удалось запустить приложение", "无法启动应用").into());
+            ui.set_message(tr(&ui, "Не удалось запустить приложение", "无法启动应用").into());
         }
     });
     ui.on_activate({
