@@ -142,19 +142,19 @@ export component Launcher inherits Window {
     in property <bool> prepare-controls;
     property <bool> priming: prepare-controls && optics-ready && opened==0 && starting;
     out property <bool> panel-base-static: setup-opacity==0 && optics-ready && active && profile-focused && (youtube || !shelf-visible)
-        && !show-cards && !playing && !expanded && !moving && !modal && !launching
+        && !show-cards && !playing && !expanded && !moving && !modal && !launching && !touch-offset-active
         && settings-open==0 && quick<0 && message=="" && !loading-wall && !gear
         && applications.length>0 && clock-width<4.2;
     // Subregion rendering is safe only when focus is the sole moving part.
     out property <bool> grid-base-static: focused-row>0 && active && optics-ready && !profile-focused
-        && !expanded && !playing && !moving && !modal && !launching && !starting && !priming
+        && !expanded && !playing && !moving && !modal && !launching && !starting && !priming && !touch-offset-active
         && settings-title=="" && settings-open==0 && setup-opacity==0 && message==""
         && quick<0 && panel<0 && opened==0 && !loading-wall && lift==0px
         && pitch==260*design-pixel && grid-top==(100 - 260*max(0, focused-row - 2))*design-pixel;
     // Poster scroll only moves the shelf. Wallpaper, Dock and clock stay put.
     out property <bool> shelf-base-static: show-cards && shelf-visible && card>=0
         && active && optics-ready && focused-row==0 && !profile-focused
-        && !expanded && !playing && !moving && !modal && !launching && !starting && !priming
+        && !expanded && !playing && !moving && !modal && !launching && !starting && !priming && !touch-offset-active
         && settings-title=="" && settings-open==0 && setup-opacity==0 && message==""
         && quick<0 && panel<0 && opened==0 && !loading-wall && lift==0px
         && entrance==1 && !prepare-menu && dock-emphasis==0
@@ -243,6 +243,19 @@ export component Launcher inherits Window {
     property <float> story-offset: max(0,current-story - 1);
     animate story-offset {duration:root.card<0 ? 0ms : 230ms;easing:ease-in-out;}
     in-out property <int> card: -1;
+    // Touch drag on the main screen: transient finger-follow offsets that
+    // snap back on release while the commit reuses the remote focus steps
+    // (move-focus / card), so touch and remote share one focus state.
+    // The offsets also disable the static-base damage regions above.
+    property <length> shelf-drag-x;
+    property <length> shelf-drag-y;
+    property <length> grid-drag-x;
+    property <length> grid-drag-y;
+    property <bool> touch-dragging;
+    property <bool> touch-offset-active: shelf-drag-x!=0px || shelf-drag-y!=0px
+        || grid-drag-x!=0px || grid-drag-y!=0px;
+    animate shelf-drag-x, shelf-drag-y { duration:root.touch-dragging ? 0ms : 230ms; easing:ease-out; }
+    animate grid-drag-x, grid-drag-y { duration:root.touch-dragging ? 0ms : 270ms; easing:ease-out; }
     in-out property <int> panel: -1;
     // Keep input detached while the last focused button slides away.
     property <int> last-panel: optics-ready ? 1 : 3;
@@ -348,7 +361,8 @@ export component Launcher inherits Window {
     // Only the app grid defocuses the scene. The sheet has local glass.
     out property <float> softness: art * min(1, dimming * 1.5);
     // Keep foreground art clear of the glass as the dock comes back down.
-    property <bool> shelf-visible: (enable-shelf || !custom-wall) && focused-row == 0 && dock.y > root.height * 0.65;
+    // Ignore the touch-drag offset so dragging the Dock up does not hide the shelf mid-gesture.
+    property <bool> shelf-visible: (enable-shelf || !custom-wall) && focused-row == 0 && dock.y - root.grid-drag-y > root.height * 0.65;
     callback move-focus(int, int);
     callback activate();
     callback edit(bool);
@@ -757,7 +771,7 @@ export component Launcher inherits Window {
         opacity:root.entrance*(1 - root.opened*0.16);
         cache-rendering-hint:root.panel>=0 || root.opened>0 || root.entrance<1;
         Rectangle {
-            x:root.unit*0.88; y:root.unit*1.04 - parent.y;
+            x:root.unit*0.88 + root.shelf-drag-x; y:root.unit*1.04 - parent.y + root.shelf-drag-y;
             width:root.width; height:root.unit*5.1;
             Text {
                 x:0px; y:0px;
@@ -849,13 +863,13 @@ export component Launcher inherits Window {
         width: 1830 * root.design-pixel;
         height: 230 * root.design-pixel;
         x: (root.width - self.width) / 2;
-        y: root.grid-top + root.lift - (self.height - root.tile-height) / 2;
+        y: root.grid-top + root.lift + root.grid-drag-y - (self.height - root.tile-height) / 2;
     }
     for entry[index] in root.applications: Tile {
         settings-art:root.settings-art;
         direct-shadow: root.glass-ready;
-        x: (root.width - root.step * root.columns + root.step - self.width) / 2 + mod(entry.slot, root.columns) * root.step;
-        y: root.grid-top + root.lift + floor(entry.slot / root.columns) * root.pitch;
+        x: (root.width - root.step * root.columns + root.step - self.width) / 2 + mod(entry.slot, root.columns) * root.step + root.grid-drag-x;
+        y: root.grid-top + root.lift + root.grid-drag-y + floor(entry.slot / root.columns) * root.pitch;
         width: root.tile-width;
         height: root.tile-height;
         app: entry;
@@ -941,6 +955,154 @@ export component Launcher inherits Window {
             x:parent.width - self.width - parent.height*0.08;y:parent.height*0.08;
         }
         TouchArea { clicked => { root.open-profile(); } }
+    }
+    // Main-screen touch layer. The shelf, Dock, grid and clock only had tap
+    // areas (the shelf none), so nothing could be dragged. This sits above
+    // them but below the panel/quick/modal/settings/setup overlays declared
+    // after this rectangle, so those keep receiving touches first. A tap is
+    // hit-tested against the same geometry the tiles/cards/clock are drawn
+    // with; a drag follows the finger and, past the threshold, commits as
+    // remote focus steps. Disabled while expanded/moving so their own tap
+    // areas (playback buttons, rearrange) keep working untouched.
+    TouchArea {
+        enabled: root.active && !root.launching && !root.modal && root.panel<0 && root.quick<0
+            && root.settings-title=="" && root.setup-page<0 && root.setup-opacity==0
+            && !root.moving && !root.expanded;
+        property <length> dx: self.mouse-x - self.pressed-x;
+        property <length> dy: self.mouse-y - self.pressed-y;
+        // 0 undecided, 1 shelf horizontal, 2 shelf vertical,
+        // 3 grid horizontal, 4 grid vertical. Locked by start region and
+        // dominant axis once the finger passes the slop threshold.
+        property <int> mode;
+        property <bool> shelf-region;
+        property <bool> was-card;
+        property <bool> shelf-hidden;
+        moved => {
+            if !self.pressed { return; }
+            if self.mode==0 {
+                if max(abs(self.dx),abs(self.dy))<=root.unit*0.18 { return; }
+                self.mode = self.shelf-region
+                    ? (abs(self.dx)>=abs(self.dy) ? 1 : 2)
+                    : (abs(self.dx)>=abs(self.dy) ? 3 : 4);
+                root.touch-dragging=true;
+                // Touching the Dock/grid takes focus back from the shelf;
+                // swiping a hidden (YouTube) shelf first reveals it.
+                if self.mode>=3 && root.card>=0 { root.card=-1; }
+                if self.mode==1 && root.card<0 && self.shelf-hidden { root.card=0; }
+            }
+            if self.mode==1 { root.shelf-drag-x=clamp(self.dx,-root.unit*3.2,root.unit*3.2); }
+            if self.mode==2 { root.shelf-drag-y=clamp(self.dy,-root.unit*1.1,root.unit*1.1); }
+            if self.mode==3 { root.grid-drag-x=clamp(self.dx,-root.unit*1.1,root.unit*1.1); }
+            if self.mode==4 { root.grid-drag-y=clamp(self.dy,-root.unit*1.1,root.unit*1.1); }
+        }
+        pointer-event(event) => {
+            if event.button!=PointerEventButton.left { return; }
+            if event.kind==PointerEventKind.down {
+                self.mode=0;
+                self.was-card=root.card>=0;
+                self.shelf-hidden=!(root.show-cards && root.shelf-visible);
+                self.shelf-region=root.focused-row==0 && root.stories.length>0 && !root.playing
+                    && self.pressed-y<root.grid-top + root.lift - root.unit*0.2;
+                root.touch-dragging=true;
+                root.shelf-drag-x=0px; root.shelf-drag-y=0px;
+                root.grid-drag-x=0px; root.grid-drag-y=0px;
+                return;
+            }
+            if event.kind==PointerEventKind.cancel {
+                self.mode=0;
+                root.touch-dragging=false;
+                root.shelf-drag-x=0px; root.shelf-drag-y=0px;
+                root.grid-drag-x=0px; root.grid-drag-y=0px;
+                return;
+            }
+            if event.kind!=PointerEventKind.up { return; }
+            if self.mode==1 && abs(self.dx)>root.unit*0.35 {
+                // Page the shelf; a longer swipe pages further.
+                let steps=min(4,1 + floor((abs(self.dx) - root.unit*0.35)/(root.unit*2.4)));
+                if !(self.shelf-hidden && !self.was-card) {
+                    root.card=clamp(root.current-story + (self.dx<0px ? steps : -steps),0,root.stories.length - 1);
+                }
+            } else if self.mode==2 && abs(self.dy)>root.unit*0.35 {
+                if self.dy<0px && root.card<0 { root.card=0; }
+                else if root.card>=0 { root.card=-1; }
+            } else if self.mode==3 && abs(self.dx)>root.unit*0.35 {
+                let steps=min(5,1 + floor((abs(self.dx) - root.unit*0.35)/(root.unit*1.2)));
+                if self.dx<0px {
+                    if steps>=1 { root.move-focus(1,0); }
+                    if steps>=2 { root.move-focus(1,0); }
+                    if steps>=3 { root.move-focus(1,0); }
+                    if steps>=4 { root.move-focus(1,0); }
+                    if steps>=5 { root.move-focus(1,0); }
+                } else {
+                    if steps>=1 { root.move-focus(-1,0); }
+                    if steps>=2 { root.move-focus(-1,0); }
+                    if steps>=3 { root.move-focus(-1,0); }
+                    if steps>=4 { root.move-focus(-1,0); }
+                    if steps>=5 { root.move-focus(-1,0); }
+                }
+            } else if self.mode==4 && abs(self.dy)>root.unit*0.35 {
+                let steps=min(4,1 + floor((abs(self.dy) - root.unit*0.35)/root.unit));
+                if self.dy<0px {
+                    // Finger up scrolls down the grid.
+                    if steps>=1 { root.move-focus(0,1); }
+                    if steps>=2 { root.move-focus(0,1); }
+                    if steps>=3 { root.move-focus(0,1); }
+                    if steps>=4 { root.move-focus(0,1); }
+                } else if root.focused-row>0 {
+                    // Cap at the Dock row so a long swipe cannot overshoot
+                    // into the profile.
+                    let up=min(steps,root.focused-row);
+                    if up>=1 { root.move-focus(0,-1); }
+                    if up>=2 { root.move-focus(0,-1); }
+                    if up>=3 { root.move-focus(0,-1); }
+                    if up>=4 { root.move-focus(0,-1); }
+                } else if self.was-card || root.playing {
+                    // Already left the shelf when the drag locked, or a
+                    // preview is playing: stay on the Dock.
+                } else if root.stories.length>0 {
+                    // Finger down on the Dock reveals the shelf above it.
+                    root.card=0;
+                } else {
+                    root.move-focus(0,-1);
+                }
+            } else if self.mode==0 {
+                let px=self.pressed-x;
+                let py=self.pressed-y;
+                if root.focused-row==0 && root.opened==0
+                    && px>=root.width - root.unit*root.clock-width - root.unit*0.42
+                    && px<=root.width - root.unit*0.42
+                    && py>=root.unit*0.445 && py<=root.unit*(0.445 + root.clock-height) {
+                    // Clear the shelf first, or activate() opens the story
+                    // instead of the profile.
+                    root.card=-1;
+                    root.open-profile();
+                } else if root.show-cards && root.shelf-visible
+                    && py>=root.unit*1.65 && py<=root.unit*5.5425 {
+                    let rel=(px - root.unit*0.88)/(root.unit*7.40) + root.story-offset;
+                    let index=floor(rel);
+                    if index>=0 && index<root.stories.length && rel - index<=6.92/7.40
+                        && (root.card>=0 || root.stories[index].continuation==root.watching) {
+                        root.card=index;
+                        root.activate();
+                    }
+                } else {
+                    let origin-x=(root.width - root.step*root.columns + root.step - root.tile-width)/2;
+                    let col=floor((px - origin-x)/root.step);
+                    let row=floor((py - root.grid-top - root.lift)/root.pitch);
+                    let slot=row*root.columns + col;
+                    if col>=0 && col<root.columns && row>=0 && slot<root.applications.length
+                        && px - origin-x - col*root.step<=root.tile-width
+                        && py - root.grid-top - root.lift - row*root.pitch<=root.tile-height {
+                        root.card=-1;
+                        root.open-app(slot);
+                    }
+                }
+            }
+            self.mode=0;
+            root.touch-dragging=false;
+            root.shelf-drag-x=0px; root.shelf-drag-y=0px;
+            root.grid-drag-x=0px; root.grid-drag-y=0px;
+        }
     }
     }
     // Include the first lens pass in the opening frame, before the next timer tick.

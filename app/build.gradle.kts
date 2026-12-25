@@ -23,8 +23,23 @@ android {
         applicationId = "com.kenny.altvos"
         minSdk = minimumAndroidApi
         targetSdk = 35
-        versionCode = 6
+        versionCode = 7
         versionName = "0.4.3"
+    }
+
+    // Fixed debug signing so every CI build can upgrade-install over the last.
+    // Public debug key only, never for release.
+    signingConfigs {
+        getByName("debug") {
+            val encoded = layout.projectDirectory.file("kenny-debug.keystore.b64").asFile.readText()
+            val decoded = layout.buildDirectory.file("kenny-debug.keystore").get().asFile
+            decoded.parentFile.mkdirs()
+            decoded.writeBytes(java.util.Base64.getMimeDecoder().decode(encoded))
+            storeFile = decoded
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     splits {
