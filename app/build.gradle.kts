@@ -17,11 +17,11 @@ val rustLibraries = layout.buildDirectory.dir("generated/rustJniLibs/armeabi-v7a
 // Fixed debug signing so every CI build can upgrade-install over the last.
 // Public debug key only, never for release. Decoded at script top level so
 // `layout` unambiguously refers to the project layout.
-val debugKeystore = layout.buildDirectory.file("kenny-debug.p12").get().asFile.apply {
+val debugKeystore = File(projectDir, "build/kenny-debug.p12").apply {
     parentFile.mkdirs()
     writeBytes(
         java.util.Base64.getMimeDecoder().decode(
-            layout.projectDirectory.file("kenny-debug.keystore.b64").asFile.readText()
+            File(projectDir, "kenny-debug.keystore.b64").readText()
         )
     )
 }
