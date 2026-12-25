@@ -40,7 +40,7 @@ android {
     }
 
     signingConfigs {
-        getByName("debug") {
+        create("kennyDebug") {
             storeFile = debugKeystore
             // The decoded keystore is PKCS12 (keytool default since JDK 9);
             // AGP's debug config defaults to JKS, so state the type or
@@ -49,6 +49,12 @@ android {
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("kennyDebug")
         }
     }
 
