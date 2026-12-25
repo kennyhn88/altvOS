@@ -2,6 +2,11 @@ plugins {
     id("com.android.application") version "8.9.2"
 }
 
+dependencies {
+    compileOnly("androidx.annotation:annotation:1.8.1")
+    implementation("androidx.exifinterface:exifinterface:1.4.2")
+}
+
 // Kenny builds only the armeabi-v7a APK.
 val androidAbis = listOf("armeabi-v7a")
 val minimumAndroidApi = 26
@@ -18,8 +23,8 @@ android {
         applicationId = "com.kenny.altvos"
         minSdk = minimumAndroidApi
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 5
+        versionName = "0.4.3"
     }
 
     splits {

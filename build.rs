@@ -6,7 +6,30 @@ mod gear;
 use image::{GrayImage, Rgba, RgbaImage, imageops};
 use std::path::PathBuf;
 
+// The fork pushes text only, so the setup backdrop travels as base64 and is
+// materialized here before Slint embeds it.
+fn materialize_setup_backdrop() {
+    let png = std::path::Path::new("ui/setup-mountains.png");
+    if png.exists() { return; }
+    let encoded = std::fs::read_to_string("ui/setup-mountains.png.b64").unwrap();
+    let mut table = [255u8; 256];
+    for (i, c) in b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".iter().enumerate() {
+        table[*c as usize] = i as u8;
+    }
+    let mut out = Vec::new();
+    let mut acc = 0u32;
+    let mut bits = 0;
+    for &c in encoded.as_bytes() {
+        if c == b'=' || c.is_ascii_whitespace() { continue; }
+        acc = (acc << 6) | table[c as usize] as u32;
+        bits += 6;
+        if bits >= 8 { bits -= 8; out.push((acc >> bits) as u8); }
+    }
+    std::fs::write(png, out).unwrap();
+}
+
 fn main() {
+    materialize_setup_backdrop();
     let out = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
     println!("cargo:rerun-if-changed=src/corners.rs");
 
@@ -15,14 +38,14 @@ fn main() {
     std::fs::write(out.join("banner.mask"), corners::tile(300, 180)).unwrap();
     println!("cargo:rerun-if-changed=src/gear.rs");
     let gear = gear::render();
-    gear.save(out.join("gear.png")).unwrap();
+    std::fs::write(out.join("gear.rgba"), gear.as_raw()).unwrap();
     let mut settings = RgbaImage::from_fn(600, 360, |x, y| {
         let g = (185 - y * 75 / 360) as u8;
         Rgba([g, g + 1, g + 3, tile[(x, y)][0]])
     });
     let small = imageops::resize(&gear, 312, 312, imageops::FilterType::Lanczos3);
     imageops::overlay(&mut settings, &small, 144, 24);
-    settings.save(out.join("settings.png")).unwrap();
+    std::fs::write(out.join("settings.rgba"), settings.as_raw()).unwrap();
     // Match blurred_icon's transparent padding and sigma at half resolution.
     let mut padded = RgbaImage::new(400, 240);
     let mut reduced = imageops::resize(&settings, 300, 180, imageops::FilterType::Lanczos3);
@@ -40,7 +63,7 @@ fn main() {
             *c = (*c as u16 * 255 / alpha).min(255) as u8;
         }
     }
-    soft.save(out.join("settings-soft.png")).unwrap();
+    std::fs::write(out.join("settings-soft.rgba"), soft.as_raw()).unwrap();
     let mut shadow = GrayImage::new(840, 600);
     imageops::replace(&mut shadow, &tile, 120, 120);
     let shadow = imageops::resize(
@@ -156,6 +179,16 @@ fn main() {
     });
     let shadow = imageops::resize(&shadow, 430, 80, imageops::FilterType::Triangle);
     std::fs::write(out.join("dock-shadow.a8"), shadow.as_raw()).unwrap();
+
+    // A fixed backdrop lets us bake the frosted panel once, including on GLES 2.
+    println!("cargo:rerun-if-changed=ui/setup-mountains.png");
+    let mountains = image::open("ui/setup-mountains.png").unwrap().to_rgb8();
+    let reduced = imageops::resize(&mountains, 480, 270, imageops::FilterType::Triangle);
+    let blurred = imageops::blur(&reduced, 5.5);
+    imageops::crop_imm(&blurred, 147, 23, 186, 224)
+        .to_image()
+        .save(out.join("setup-frost.png"))
+        .unwrap();
 
     let config = slint_build::CompilerConfiguration::new()
         .with_include_paths(vec![out])
