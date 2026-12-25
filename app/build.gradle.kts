@@ -14,6 +14,18 @@ val compileAndroidApi = 35
 val androidNdkVersion = "27.3.13750724"
 val rustLibraries = layout.buildDirectory.dir("generated/rustJniLibs/armeabi-v7a")
 
+// Fixed debug signing so every CI build can upgrade-install over the last.
+// Public debug key only, never for release. Decoded at script top level so
+// `layout` unambiguously refers to the project layout.
+val debugKeystore = layout.buildDirectory.file("kenny-debug.p12").get().asFile.apply {
+    parentFile.mkdirs()
+    writeBytes(
+        java.util.Base64.getMimeDecoder().decode(
+            layout.projectDirectory.file("kenny-debug.keystore.b64").asFile.readText()
+        )
+    )
+}
+
 android {
     namespace = "com.kenny.altvos"
     compileSdk = compileAndroidApi
@@ -27,15 +39,13 @@ android {
         versionName = "0.4.3"
     }
 
-    // Fixed debug signing so every CI build can upgrade-install over the last.
-    // Public debug key only, never for release.
     signingConfigs {
         getByName("debug") {
-            val encoded = layout.projectDirectory.file("kenny-debug.keystore.b64").asFile.readText()
-            val decoded = layout.buildDirectory.file("kenny-debug.keystore").get().asFile
-            decoded.parentFile.mkdirs()
-            decoded.writeBytes(java.util.Base64.getMimeDecoder().decode(encoded))
-            storeFile = decoded
+            storeFile = debugKeystore
+            // The decoded keystore is PKCS12 (keytool default since JDK 9);
+            // AGP's debug config defaults to JKS, so state the type or
+            // validateSigningDebug rejects the store.
+            storeType = "PKCS12"
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
