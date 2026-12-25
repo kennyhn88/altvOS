@@ -1144,5 +1144,7 @@ export component Launcher inherits Window {
         declined:root.setup-declined; active:root.active; rtl:root.rtl;
         later:root.copy-setup-later; skip:root.copy-setup-skip; failed:root.copy-setup-failed;
         ok-hint:root.copy-setup-ok; languages:root.setup-languages; language:root.setup-language;
+        action(command) => { root.setup-action(command); }
+        language-picked(i) => { root.setup-language=i; root.setup-preview(i); }
     }
 }

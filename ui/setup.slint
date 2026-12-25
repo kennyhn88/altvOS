@@ -1,6 +1,7 @@
 import { Symbol } from "controls.slint";
 
 component Choice inherits Rectangle {
+    callback tapped();
     in property <bool> selected;
     in property <string> label;
     in property <length> u;
@@ -21,6 +22,7 @@ component Choice inherits Rectangle {
         color:root.selected ? #151a22 : white;
         horizontal-alignment:center; vertical-alignment:center;
     }
+    TouchArea { clicked => { root.tapped(); } }
 }
 
 component Remote inherits Rectangle {
@@ -94,6 +96,8 @@ component Greeting inherits Rectangle {
 }
 
 export component SetupScreen inherits Rectangle {
+    callback action(int);
+    callback language-picked(int);
     in property <int> page;
     in property <string> title;
     in property <string> body;
@@ -111,6 +115,7 @@ export component SetupScreen inherits Rectangle {
     in property <int> language;
     property <length> u:min(self.width/16,self.height/9);
     Image { width:root.width; height:root.height; source:@image-url("setup-mountains.png"); image-fit:cover; }
+    TouchArea { clicked => { if root.page==11 { root.action(0); } } }
     if root.page==11: Greeting { width:root.width; height:root.height; u:root.u; active:root.active; ok-hint:root.ok-hint; }
     if root.page==0: Rectangle {
         width:root.u*6.2; height:root.u*7.467;
@@ -140,10 +145,12 @@ export component SetupScreen inherits Rectangle {
                 font-size:root.u*0.24; font-weight: current ? 600 : 500;
                 color: current ? #151a22 : white;
             }
+            TouchArea { clicked => { root.language-picked(i); } }
         }
         Choice {
             u:root.u; x:(parent.width - self.width)/2; y:root.u*6.45 - self.height/2;
             selected:true; label:root.primary;
+            tapped => { root.action(0); }
         }
     }
     if root.page>=1 && root.page<=10: Rectangle {
@@ -180,11 +187,12 @@ export component SetupScreen inherits Rectangle {
         Choice {
             u:root.u; x:(parent.width - self.width)/2; y:root.u*6.13 - self.height/2;
             selected:!root.secondary; label:root.primary;
+            tapped => { root.action(0); }
         }
         Choice {
             u:root.u; x:(parent.width - self.width)/2; y:root.u*6.80 - self.height/2;
             selected:root.secondary; label:root.page==1 ? root.later : root.skip;
+            tapped => { root.action(root.page<2 ? 2 : 1); }
         }
     }
-    TouchArea {}
 }

@@ -23,7 +23,7 @@ android {
         applicationId = "com.kenny.altvos"
         minSdk = minimumAndroidApi
         targetSdk = 35
-        versionCode = 5
+        versionCode = 6
         versionName = "0.4.3"
     }
 
