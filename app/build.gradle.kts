@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application") version "8.9.2"
 }
@@ -20,7 +22,7 @@ val rustLibraries = layout.buildDirectory.dir("generated/rustJniLibs/armeabi-v7a
 val debugKeystore = File(projectDir, "build/kenny-debug.p12").apply {
     parentFile.mkdirs()
     writeBytes(
-        java.util.Base64.getMimeDecoder().decode(
+        Base64.getMimeDecoder().decode(
             File(projectDir, "kenny-debug.keystore.b64").readText()
         )
     )
